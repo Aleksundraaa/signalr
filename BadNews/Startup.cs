@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
 using System;
+using BadNews.Hubs;
 
 namespace BadNews
 {
@@ -35,11 +36,9 @@ namespace BadNews
             services.AddSingleton<IValidationAttributeAdapterProvider, StopWordsAttributeAdapterProvider>();
             services.AddSingleton<IWeatherForecastRepository, WeatherForecastRepository>();
             services.Configure<OpenWeatherOptions>(configuration.GetSection("OpenWeather"));
-            services.AddResponseCompression(options =>
-            {
-                options.EnableForHttps = true;
-            });
+            services.AddResponseCompression(options => { options.EnableForHttps = true; });
             services.AddMemoryCache();
+            services.AddSignalR();
             var mvcBuilder = services.AddControllersWithViews();
             if (env.IsDevelopment())
                 mvcBuilder.AddRazorRuntimeCompilation();
@@ -80,11 +79,10 @@ namespace BadNews
                     action = "StatusCode"
                 });
                 endpoints.MapControllerRoute("default", "{controller=News}/{action=Index}/{id?}");
+                endpoints.MapHub<CommentsHub>("/commentsHub");
             });
-            app.MapWhen(context => context.Request.IsElevated(), branchApp =>
-            {
-                branchApp.UseDirectoryBrowser("/files");
-            });
+            app.MapWhen(context => context.Request.IsElevated(),
+                branchApp => { branchApp.UseDirectoryBrowser("/files"); });
 
             // Остальные запросы — 404 Not Found
         }
